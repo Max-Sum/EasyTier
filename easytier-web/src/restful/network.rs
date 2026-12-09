@@ -902,6 +902,10 @@ impl NetworkApi {
 }
 
 #[cfg(test)]
+#[path = "network_commit_confirm_demo.rs"]
+mod commit_confirm_demo;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
