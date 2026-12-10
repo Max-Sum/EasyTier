@@ -173,6 +173,10 @@ pub(crate) trait WebClientBackend: Send + Sync + 'static {
     async fn fill_heartbeat(&self, _request: &mut HeartbeatRequest) {}
 
     async fn on_heartbeat_response(&self, _response: &HeartbeatResponse) {}
+
+    fn config_status(&self) -> Option<easytier_proto::web::ConfigStatus> {
+        None
+    }
 }
 
 struct NativeWebClientBackend<F>
@@ -235,6 +239,10 @@ where
 
     async fn on_heartbeat_response(&self, response: &HeartbeatResponse) {
         self.storage.on_heartbeat_response(response).await
+    }
+
+    fn config_status(&self) -> Option<easytier_proto::web::ConfigStatus> {
+        self.storage.status()
     }
 }
 
@@ -322,6 +330,10 @@ impl<F> WebClient<F> {
 
     pub fn is_connected(&self) -> bool {
         self.connected.load(Ordering::Acquire)
+    }
+
+    pub fn config_status(&self) -> Option<easytier_proto::web::ConfigStatus> {
+        self._controller.backend.config_status()
     }
 }
 

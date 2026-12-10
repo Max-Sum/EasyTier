@@ -29,6 +29,7 @@ mod error;
 mod json_rpc_api;
 mod logger;
 mod network_api;
+mod socket_protector;
 mod strings;
 
 use jni::JNIEnv;
@@ -235,6 +236,63 @@ pub extern "system" fn Java_com_easytier_jni_EasyTierJNI_startConfigServerClient
         secure_mode,
         callback,
     )
+}
+
+/// Start the managed config-server client with persistent `configDir` and optional VPN routing.
+///
+/// Java signature:
+/// `EasyTierJNI.startConfigServerClientEx(url, hostname, machineId, secureMode, configDir, connectViaVpn, callback): Int`
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_easytier_jni_EasyTierJNI_startConfigServerClientEx(
+    mut env: JNIEnv,
+    _class: JClass,
+    config_server_url: JString,
+    hostname: JString,
+    machine_id: JString,
+    secure_mode: jboolean,
+    config_dir: JString,
+    connect_via_vpn: jboolean,
+    callback: JObject,
+) -> jint {
+    logger::init();
+    config_server_api::start_config_server_client_ex_jni(
+        &mut env,
+        config_server_url,
+        hostname,
+        machine_id,
+        secure_mode,
+        config_dir,
+        connect_via_vpn,
+        callback,
+    )
+}
+
+/// Return the latest config-confirm / rollback status as JSON, or null if none.
+///
+/// Java signature:
+/// `EasyTierJNI.getConfigServerConfigStatus(): String?`
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_easytier_jni_EasyTierJNI_getConfigServerConfigStatus(
+    env: JNIEnv,
+    class: JClass,
+) -> jstring {
+    logger::init();
+    config_server_api::get_config_server_config_status_jni(env, class)
+}
+
+/// Install or clear the Android `VpnService.protect(fd)` socket protector callback.
+///
+/// Java signature:
+/// `EasyTierJNI.setSocketProtector(protector: SocketProtectorCallback?)`
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_easytier_jni_EasyTierJNI_setSocketProtector(
+    mut env: JNIEnv,
+    _class: JClass,
+    protector: JObject,
+) {
+    logger::init();
+    socket_protector::set_socket_protector_jni(&mut env, protector);
 }
 
 /// Stop the managed config-server client.

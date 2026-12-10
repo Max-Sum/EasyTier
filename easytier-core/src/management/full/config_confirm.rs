@@ -76,6 +76,10 @@ where
         self.state.lock().expect("commit-confirm lock poisoned")
     }
 
+    pub(crate) fn status(&self) -> Option<ConfigStatus> {
+        self.lock().status.clone()
+    }
+
     pub(crate) async fn fill_heartbeat(&self, request: &mut HeartbeatRequest) {
         let marker = self.instances.config_dir().map(|dir| dir.join(STATUS_FILE));
         self.recovered

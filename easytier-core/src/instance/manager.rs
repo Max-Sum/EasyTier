@@ -6,7 +6,7 @@ use std::{
     fmt,
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, RwLock,
         atomic::{AtomicUsize, Ordering},
     },
 };
@@ -252,7 +252,7 @@ pub struct InstanceManager<F: InstanceFactory> {
     instances: Mutex<HashMap<Uuid, Arc<F::Instance>>>,
     config_controls: DashMap<Uuid, ConfigFileControl>,
     notifier: Arc<tokio::sync::Notify>,
-    config_dir: Option<PathBuf>,
+    config_dir: RwLock<Option<PathBuf>>,
     daemon_guard: Arc<()>,
     mutation_lock: Arc<tokio::sync::Mutex<()>>,
     runtime_handle: Option<tokio::runtime::Handle>,
@@ -267,7 +267,7 @@ impl<F: InstanceFactory> InstanceManager<F> {
             instances: Mutex::new(HashMap::new()),
             config_controls: DashMap::new(),
             notifier: Arc::new(tokio::sync::Notify::new()),
-            config_dir: None,
+            config_dir: RwLock::new(None),
             daemon_guard: Arc::new(()),
             mutation_lock: Arc::new(tokio::sync::Mutex::new(())),
             runtime_handle,
@@ -276,9 +276,17 @@ impl<F: InstanceFactory> InstanceManager<F> {
         }
     }
 
-    pub fn with_config_path(mut self, config_dir: Option<PathBuf>) -> Self {
-        self.config_dir = config_dir;
+    pub fn with_config_path(self, config_dir: Option<PathBuf>) -> Self {
+        self.set_config_dir(config_dir);
         self
+    }
+
+    pub fn set_config_dir(&self, config_dir: Option<PathBuf>) {
+        let mut guard = self
+            .config_dir
+            .write()
+            .unwrap_or_else(|err| err.into_inner());
+        *guard = config_dir;
     }
 
     pub fn create(
@@ -336,8 +344,11 @@ impl<F: InstanceFactory> InstanceManager<F> {
         self.mutation_lock.clone()
     }
 
-    pub fn config_dir(&self) -> Option<&PathBuf> {
-        self.config_dir.as_ref()
+    pub fn config_dir(&self) -> Option<PathBuf> {
+        self.config_dir
+            .read()
+            .unwrap_or_else(|err| err.into_inner())
+            .clone()
     }
 
     pub fn register_daemon(&self) -> DaemonGuard {

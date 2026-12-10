@@ -286,12 +286,29 @@ pub(crate) fn runtime_one_shot_manual_connector(
     global_ctx: ArcGlobalCtx,
     config: &TomlConfig,
     process_runtime: Arc<CoreProcessRuntime>,
+    connect_via_vpn: bool,
 ) -> anyhow::Result<ManualTunnelConnector<NativeInstanceHost>> {
-    let normalized = CoreInstanceConfig::from_toml_with_host(config, &runtime_core_host_config())?;
+    let mut normalized =
+        CoreInstanceConfig::from_toml_with_host(config, &runtime_core_host_config())?;
     let host = native_instance_host(global_ctx.clone());
-    let runtime_dns = native_host_runtime();
-    let dns: Arc<dyn DnsResolver> = runtime_dns.clone();
-    let dns_records: Arc<dyn DnsRecordResolver> = runtime_dns;
+    let (dns, dns_records): (Arc<dyn DnsResolver>, Arc<dyn DnsRecordResolver>) =
+        if connect_via_vpn {
+            normalized.connectivity.manual.tcp_bind = normalized
+                .connectivity
+                .manual
+                .tcp_bind
+                .with_need_protect(false);
+            normalized.connectivity.manual.udp_bind = normalized
+                .connectivity
+                .manual
+                .udp_bind
+                .with_need_protect(false);
+            let resolver = Arc::new(crate::common::dns::RuntimeDnsResolver::new_unprotected());
+            (resolver.clone(), resolver)
+        } else {
+            let runtime_dns = native_host_runtime();
+            (runtime_dns.clone(), runtime_dns)
+        };
     Ok(process_runtime.manual_connector(
         host,
         dns,

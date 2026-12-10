@@ -744,3 +744,78 @@ fn data_plane_invalid_handle_errors_are_stable() {
         closed
     );
 }
+
+#[test]
+fn config_server_ex_loads_cached_toml_and_preserves_files_on_stop() {
+    let temp_dir = std::env::temp_dir().join(format!(
+        "easytier-ffi-config-dir-test-{}",
+        uuid::Uuid::new_v4()
+    ));
+    std::fs::create_dir_all(&temp_dir).unwrap();
+
+    let inst_id = uuid::Uuid::new_v4();
+    let toml_path = temp_dir.join(format!("{inst_id}.toml"));
+    let toml_content = format!(
+        "instance_id = \"{inst_id}\"\n\
+         instance_name = \"cached-net\"\n\
+         listeners = []\n\
+         [network_identity]\n\
+         network_name = \"cached-net\"\n\
+         network_secret = \"secret\"\n\
+         [flags]\n\
+         no_tun = true\n"
+    );
+    std::fs::write(&toml_path, &toml_content).unwrap();
+
+    let events: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    unsafe extern "C" fn capture_event(json: *const c_char, user_data: *mut c_void) {
+        let json_str = unsafe { std::ffi::CStr::from_ptr(json) }
+            .to_string_lossy()
+            .into_owned();
+        let events = unsafe { &*(user_data as *const std::sync::Mutex<Vec<String>>) };
+        events.lock().unwrap().push(json_str);
+    }
+
+    let url = CString::new("udp://127.0.0.1:1/test-token").unwrap();
+    let machine_id = CString::new(uuid::Uuid::new_v4().to_string()).unwrap();
+    let dir_cstr = CString::new(temp_dir.to_string_lossy().as_ref()).unwrap();
+
+    let rc = unsafe {
+        start_config_server_client_ex(
+            url.as_ptr(),
+            std::ptr::null(),
+            machine_id.as_ptr(),
+            false,
+            dir_cstr.as_ptr(),
+            true,
+            Some(capture_event),
+            (&events as *const std::sync::Mutex<Vec<String>>) as *mut c_void,
+        )
+    };
+    assert_eq!(rc, 0, "start_config_server_client_ex failed");
+
+    // Instance should be running with editable & deletable ConfigFileControl pointing to toml_path
+    assert!(ffi_context().manager.instance(inst_id).is_some());
+    let control = ffi_context().manager.config_control(inst_id).unwrap();
+    assert_eq!(control.path.as_deref(), Some(toml_path.as_path()));
+    assert!(!control.is_read_only());
+    assert!(control.is_deletable());
+    assert_eq!(
+        ffi_context().manager.config_dir().as_deref(),
+        Some(temp_dir.as_path())
+    );
+
+    // Callback should have been emitted for the cached instance
+    let captured = events.lock().unwrap().clone();
+    assert_eq!(captured.len(), 1);
+    assert!(captured[0].contains("\"run_network_instance\""));
+    assert!(captured[0].contains(&inst_id.to_string()));
+
+    // Stopping client stops in-memory instance but preserves cached .toml on disk
+    assert_eq!(stop_config_server_client(), 0);
+    assert!(ffi_context().manager.instance(inst_id).is_none());
+    assert!(ffi_context().manager.config_dir().is_none());
+    assert!(toml_path.exists());
+
+    let _ = std::fs::remove_dir_all(&temp_dir);
+}

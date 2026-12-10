@@ -283,6 +283,54 @@ pub unsafe extern "C" fn start_config_server_client(
     }
 }
 
+/// Start the managed config-server client with optional persistent `config_dir`
+/// and optional VPN routing (`connect_via_vpn`).
+///
+/// When `config_dir` is non-null and non-empty, confirmed remote configs and
+/// commit-confirm rollback markers are persisted under `config_dir`, and any
+/// existing `*.toml` files in `config_dir` are started before connecting.
+///
+/// # Safety
+/// `config_server_url` and `machine_id` must be non-null pointers to
+/// null-terminated UTF-8 strings. `hostname` and `config_dir` may be null.
+#[cfg_attr(feature = "c-abi", unsafe(no_mangle))]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn start_config_server_client_ex(
+    config_server_url: *const c_char,
+    hostname: *const c_char,
+    machine_id: *const c_char,
+    secure_mode: bool,
+    config_dir: *const c_char,
+    connect_via_vpn: bool,
+    callback: ConfigServerEventCallback,
+    user_data: *mut c_void,
+) -> c_int {
+    unsafe {
+        config_server::start_config_server_client_ex(
+            config_server_url,
+            hostname,
+            machine_id,
+            secure_mode,
+            config_dir,
+            connect_via_vpn,
+            callback,
+            user_data,
+        )
+    }
+}
+
+/// Copy the latest config-confirm / rollback status JSON into `out_json`.
+///
+/// Writes a null pointer when no status is available yet. Any non-null pointer
+/// must be released with `free_string`.
+///
+/// # Safety
+/// `out_json` must be a non-null pointer to writable storage for one C string pointer.
+#[cfg_attr(feature = "c-abi", unsafe(no_mangle))]
+pub unsafe extern "C" fn get_config_server_config_status(out_json: *mut *const c_char) -> c_int {
+    unsafe { config_server::get_config_server_config_status(out_json) }
+}
+
 /// Stop the managed config-server client.
 ///
 /// This stops the client, removes instances tracked as remote config-server

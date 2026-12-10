@@ -81,6 +81,10 @@ impl WebClient {
     pub fn is_connected(&self) -> bool {
         self.inner.is_connected()
     }
+
+    pub fn config_status(&self) -> Option<easytier_proto::web::ConfigStatus> {
+        self.inner.config_status()
+    }
 }
 
 #[cfg(feature = "management")]
@@ -124,6 +128,11 @@ pub fn parse_config_server_endpoint(input: &str) -> anyhow::Result<ConfigServerE
     ConfigServerEndpoint::parse(input, |url| TunnelScheme::try_from(url).is_ok())
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct WebClientConnectOptions {
+    pub connect_via_vpn: bool,
+}
+
 pub async fn run_web_client(
     config_server_url: &str,
     machine_id_options: MachineIdOptions,
@@ -131,6 +140,27 @@ pub async fn run_web_client(
     secure_mode: bool,
     manager: Arc<NativeInstanceManager>,
     hooks: Option<Arc<dyn WebClientHooks>>,
+) -> Result<WebClient> {
+    run_web_client_with_options(
+        config_server_url,
+        machine_id_options,
+        hostname,
+        secure_mode,
+        manager,
+        hooks,
+        WebClientConnectOptions::default(),
+    )
+    .await
+}
+
+pub async fn run_web_client_with_options(
+    config_server_url: &str,
+    machine_id_options: MachineIdOptions,
+    hostname: Option<String>,
+    secure_mode: bool,
+    manager: Arc<NativeInstanceManager>,
+    hooks: Option<Arc<dyn WebClientHooks>>,
+    options: WebClientConnectOptions,
 ) -> Result<WebClient> {
     let machine_id = resolve_machine_id(&machine_id_options)
         .with_context(|| "failed to resolve machine id for web client")?;
@@ -144,8 +174,12 @@ pub async fn run_web_client(
     global_ctx.set_flags(flags);
     let hostname =
         hostname.unwrap_or_else(|| gethostname::gethostname().to_string_lossy().to_string());
-    let connector =
-        runtime_one_shot_manual_connector(global_ctx, &config, manager.process_runtime())?;
+    let connector = runtime_one_shot_manual_connector(
+        global_ctx,
+        &config,
+        manager.process_runtime(),
+        options.connect_via_vpn,
+    )?;
 
     Ok(WebClient::new(
         ConfigServerConnector {

@@ -150,16 +150,18 @@ impl SystemDnsResolver {
 struct RuntimeDnsIoContext {
     netns: Option<String>,
     socket_mark: Option<u32>,
+    need_protect: bool,
 }
 
 impl RuntimeDnsIoContext {
-    fn from_socket_context(context: &SocketContext) -> Self {
+    fn from_socket_context(context: &SocketContext, need_protect: bool) -> Self {
         Self {
             netns: context
                 .netns
                 .as_ref()
                 .map(|namespace| namespace.token().to_owned()),
             socket_mark: context.socket_mark,
+            need_protect,
         }
     }
 
@@ -169,7 +171,9 @@ impl RuntimeDnsIoContext {
 
     #[cfg(feature = "dns-resolver")]
     fn is_process_default(&self) -> bool {
-        self.netns.is_none() && self.socket_mark.is_none() && !native_socket_protection_available()
+        self.netns.is_none()
+            && self.socket_mark.is_none()
+            && (!self.need_protect || !native_socket_protection_available())
     }
 
     #[cfg(feature = "dns-resolver")]
@@ -215,6 +219,7 @@ impl RuntimeProvider for RuntimeDnsIoProvider {
         wait_for: Option<Duration>,
     ) -> Pin<Box<dyn Send + Future<Output = io::Result<Self::Tcp>>>> {
         let options = TcpBindOptions::default()
+            .with_need_protect(self.context.need_protect)
             .with_context(self.context.socket_context())
             .with_local_addr(bind_addr)
             .with_bind_device(Some(String::new()))
@@ -245,6 +250,7 @@ impl RuntimeProvider for RuntimeDnsIoProvider {
         _server_addr: SocketAddr,
     ) -> Pin<Box<dyn Send + Future<Output = io::Result<Self::Udp>>>> {
         let options = UdpBindOptions::default()
+            .with_need_protect(self.context.need_protect)
             .with_context(self.context.socket_context())
             .with_local_addr(Some(local_addr));
         Box::pin(async move { create_udp_socket(&options).await.map_err(io::Error::other) })
@@ -254,15 +260,34 @@ impl RuntimeProvider for RuntimeDnsIoProvider {
 #[cfg(feature = "dns-resolver")]
 type ContextualResolver = Resolver<GenericConnector<RuntimeDnsIoProvider>>;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct RuntimeDnsResolver {
     #[cfg(feature = "dns-resolver")]
     system_dns: SystemDnsResolver,
+    need_protect: bool,
+}
+
+impl Default for RuntimeDnsResolver {
+    fn default() -> Self {
+        Self {
+            #[cfg(feature = "dns-resolver")]
+            system_dns: SystemDnsResolver::default(),
+            need_protect: true,
+        }
+    }
 }
 
 impl RuntimeDnsResolver {
     pub(crate) fn new() -> Self {
         Self::default()
+    }
+
+    #[cfg(feature = "web-client")]
+    pub(crate) fn new_unprotected() -> Self {
+        Self {
+            need_protect: false,
+            ..Self::default()
+        }
     }
 
     // A netns token can be deleted and recreated. Keep contextual resolvers
@@ -318,7 +343,9 @@ impl RuntimeDnsResolver {
         context: RuntimeDnsIoContext,
         host: String,
     ) -> anyhow::Result<Vec<IpAddr>> {
-        if context.socket_mark.is_some() || native_socket_protection_available() {
+        if context.socket_mark.is_some()
+            || (context.need_protect && native_socket_protection_available())
+        {
             return Self::resolve_contextual_with_hickory(context, host).await;
         }
 
@@ -350,7 +377,7 @@ impl RuntimeDnsResolver {
 #[async_trait]
 impl DnsResolver for RuntimeDnsResolver {
     async fn resolve(&self, query: DnsQuery) -> anyhow::Result<Vec<IpAddr>> {
-        let context = RuntimeDnsIoContext::from_socket_context(&query.context);
+        let context = RuntimeDnsIoContext::from_socket_context(&query.context, self.need_protect);
         #[cfg(feature = "dns-resolver")]
         {
             if context.is_process_default() {
@@ -361,7 +388,8 @@ impl DnsResolver for RuntimeDnsResolver {
         #[cfg(not(feature = "dns-resolver"))]
         {
             if context.socket_mark.is_some()
-                || crate::socket_protector::native_socket_protection_available()
+                || (context.need_protect
+                    && crate::socket_protector::native_socket_protection_available())
             {
                 anyhow::bail!("socket-marked or VPN-protected DNS requires DNS resolver support");
             }
@@ -388,7 +416,7 @@ impl DnsResolver for RuntimeDnsResolver {
 #[async_trait]
 impl DnsRecordResolver for RuntimeDnsResolver {
     async fn resolve_txt(&self, query: DnsQuery) -> anyhow::Result<String> {
-        let context = RuntimeDnsIoContext::from_socket_context(&query.context);
+        let context = RuntimeDnsIoContext::from_socket_context(&query.context, self.need_protect);
         if context.is_process_default() {
             return Ok(resolve_txt_record(&query.host).await?);
         }
@@ -410,7 +438,7 @@ impl DnsRecordResolver for RuntimeDnsResolver {
     }
 
     async fn resolve_srv(&self, query: DnsQuery) -> anyhow::Result<Vec<DnsSrvRecord>> {
-        let context = RuntimeDnsIoContext::from_socket_context(&query.context);
+        let context = RuntimeDnsIoContext::from_socket_context(&query.context, self.need_protect);
         let response = if context.is_process_default() {
             RESOLVER.srv_lookup(&query.host).await?
         } else {
