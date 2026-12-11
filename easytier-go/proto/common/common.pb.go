@@ -264,12 +264,13 @@ type Flags struct {
 	SocketMark *uint32 `protobuf:"varint,43,opt,name=socket_mark,json=socketMark,proto3,oneof" json:"socket_mark,omitempty"`
 	// Prefer direct credential peers that already relay to a destination over
 	// advertising another direct edge to the same destination.
-	PreferPeerRelay  bool `protobuf:"varint,44,opt,name=prefer_peer_relay,json=preferPeerRelay,proto3" json:"prefer_peer_relay,omitempty"`
-	EnableUdpFec     bool `protobuf:"varint,45,opt,name=enable_udp_fec,json=enableUdpFec,proto3" json:"enable_udp_fec,omitempty"`
-	EnableUdpFecKcp  bool `protobuf:"varint,46,opt,name=enable_udp_fec_kcp,json=enableUdpFecKcp,proto3" json:"enable_udp_fec_kcp,omitempty"`
-	EnableUdpFecQuic bool `protobuf:"varint,47,opt,name=enable_udp_fec_quic,json=enableUdpFecQuic,proto3" json:"enable_udp_fec_quic,omitempty"`
+	PreferPeerRelay  bool   `protobuf:"varint,44,opt,name=prefer_peer_relay,json=preferPeerRelay,proto3" json:"prefer_peer_relay,omitempty"`
+	EnableUdpFec     bool   `protobuf:"varint,45,opt,name=enable_udp_fec,json=enableUdpFec,proto3" json:"enable_udp_fec,omitempty"`
+	EnableUdpFecKcp  bool   `protobuf:"varint,46,opt,name=enable_udp_fec_kcp,json=enableUdpFecKcp,proto3" json:"enable_udp_fec_kcp,omitempty"`
+	EnableUdpFecQuic bool   `protobuf:"varint,47,opt,name=enable_udp_fec_quic,json=enableUdpFecQuic,proto3" json:"enable_udp_fec_quic,omitempty"`
+	P2PZones         string `protobuf:"bytes,48,opt,name=p2p_zones,json=p2pZones,proto3" json:"p2p_zones,omitempty"`
 	// Punch TCP holes with FakeTCP when the peer enables it too.
-	EnableFaketcpHolePunching bool `protobuf:"varint,48,opt,name=enable_faketcp_hole_punching,json=enableFaketcpHolePunching,proto3" json:"enable_faketcp_hole_punching,omitempty"`
+	EnableFaketcpHolePunching bool `protobuf:"varint,50,opt,name=enable_faketcp_hole_punching,json=enableFaketcpHolePunching,proto3" json:"enable_faketcp_hole_punching,omitempty"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -626,6 +627,13 @@ func (x *Flags) GetEnableUdpFecQuic() bool {
 		return x.EnableUdpFecQuic
 	}
 	return false
+}
+
+func (x *Flags) GetP2PZones() string {
+	if x != nil {
+		return x.P2PZones
+	}
+	return ""
 }
 
 func (x *Flags) GetEnableFaketcpHolePunching() bool {
@@ -1906,6 +1914,7 @@ type PeerFeatureFlag struct {
 	NeedP2P                bool                   `protobuf:"varint,9,opt,name=need_p2p,json=needP2p,proto3" json:"need_p2p,omitempty"`
 	DisableP2P             bool                   `protobuf:"varint,10,opt,name=disable_p2p,json=disableP2p,proto3" json:"disable_p2p,omitempty"`
 	Ipv6PublicAddrProvider bool                   `protobuf:"varint,11,opt,name=ipv6_public_addr_provider,json=ipv6PublicAddrProvider,proto3" json:"ipv6_public_addr_provider,omitempty"`
+	P2PZones               string                 `protobuf:"bytes,12,opt,name=p2p_zones,json=p2pZones,proto3" json:"p2p_zones,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -2015,6 +2024,13 @@ func (x *PeerFeatureFlag) GetIpv6PublicAddrProvider() bool {
 		return x.Ipv6PublicAddrProvider
 	}
 	return false
+}
+
+func (x *PeerFeatureFlag) GetP2PZones() string {
+	if x != nil {
+		return x.P2PZones
+	}
+	return ""
 }
 
 type PortForwardConfigPb struct {
@@ -2233,10 +2249,10 @@ var File_common_proto protoreflect.FileDescriptor
 
 const file_common_proto_rawDesc = "" +
 	"\n" +
-	"\fcommon.proto\x12\x06common\x1a\x11annotations.proto\x1a\verror.proto\"\xfe\x15\n" +
-	"\x05Flags\x124\n" +
-	"\x10default_protocol\x18\x01 \x01(\tB\t\x8a\xb5\x18\x05\n" +
-	"\x03tcpR\x0fdefaultProtocol\x12#\n" +
+	"\fcommon.proto\x12\x06common\x1a\x11annotations.proto\x1a\verror.proto\"\xb1\x16\n" +
+	"\x05Flags\x126\n" +
+	"\x10default_protocol\x18\x01 \x01(\tB\v\x8a\xb5\x18\a\n" +
+	"\x03tcp\x18\x01R\x0fdefaultProtocol\x12#\n" +
 	"\bdev_name\x18\x02 \x01(\tB\b\x8a\xb5\x18\x04\n" +
 	"\x00\x18\x01R\adevName\x12O\n" +
 	"\x11enable_encryption\x18\x03 \x01(\bB\"\x8a\xb5\x18\x1e\n" +
@@ -2341,10 +2357,12 @@ const file_common_proto_rawDesc = "" +
 	"\x12enable_udp_fec_kcp\x18. \x01(\bB\v\x8a\xb5\x18\a\n" +
 	"\x05falseR\x0fenableUdpFecKcp\x12:\n" +
 	"\x13enable_udp_fec_quic\x18/ \x01(\bB\v\x8a\xb5\x18\a\n" +
-	"\x05falseR\x10enableUdpFecQuic\x12L\n" +
-	"\x1cenable_faketcp_hole_punching\x180 \x01(\bB\v\x8a\xb5\x18\a\n" +
+	"\x05falseR\x10enableUdpFecQuic\x12)\n" +
+	"\tp2p_zones\x180 \x01(\tB\f\x8a\xb5\x18\b\n" +
+	"\x04main\x18\x01R\bp2pZones\x12L\n" +
+	"\x1cenable_faketcp_hole_punching\x182 \x01(\bB\v\x8a\xb5\x18\a\n" +
 	"\x05falseR\x19enableFaketcpHolePunchingB\x0e\n" +
-	"\f_socket_mark\"\x95\x01\n" +
+	"\f_socket_markJ\x04\b1\x102\"\x95\x01\n" +
 	"\rRpcDescriptor\x12\x1f\n" +
 	"\vdomain_name\x18\x01 \x01(\tR\n" +
 	"domainName\x12\x1d\n" +
@@ -2446,7 +2464,7 @@ const file_common_proto_rawDesc = "" +
 	"\x10last_update_time\x18\x03 \x01(\x03R\x0elastUpdateTime\x12\x1b\n" +
 	"\tpublic_ip\x18\x04 \x03(\tR\bpublicIp\x12\x19\n" +
 	"\bmin_port\x18\x05 \x01(\rR\aminPort\x12\x19\n" +
-	"\bmax_port\x18\x06 \x01(\rR\amaxPort\"\xc1\x03\n" +
+	"\bmax_port\x18\x06 \x01(\rR\amaxPort\"\xde\x03\n" +
 	"\x0fPeerFeatureFlag\x12(\n" +
 	"\x10is_public_server\x18\x01 \x01(\bR\x0eisPublicServer\x12(\n" +
 	"\x10avoid_relay_data\x18\x02 \x01(\bR\x0eavoidRelayData\x12\x1b\n" +
@@ -2462,7 +2480,8 @@ const file_common_proto_rawDesc = "" +
 	"\vdisable_p2p\x18\n" +
 	" \x01(\bR\n" +
 	"disableP2p\x129\n" +
-	"\x19ipv6_public_addr_provider\x18\v \x01(\bR\x16ipv6PublicAddrProvider\"\xaa\x01\n" +
+	"\x19ipv6_public_addr_provider\x18\v \x01(\bR\x16ipv6PublicAddrProvider\x12\x1b\n" +
+	"\tp2p_zones\x18\f \x01(\tR\bp2pZones\"\xaa\x01\n" +
 	"\x13PortForwardConfigPb\x12/\n" +
 	"\tbind_addr\x18\x01 \x01(\v2\x12.common.SocketAddrR\bbindAddr\x12-\n" +
 	"\bdst_addr\x18\x02 \x01(\v2\x12.common.SocketAddrR\adstAddr\x123\n" +
