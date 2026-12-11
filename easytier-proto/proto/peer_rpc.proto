@@ -280,9 +280,18 @@ service UdpHolePunchRpc {
       returns (SendPunchPacketBothEasySymResponse);
 }
 
-message TcpHolePunchRequest { common.SocketAddr connector_mapped_addr = 1; }
+message TcpHolePunchRequest {
+  common.SocketAddr connector_mapped_addr = 1;
+  // Asks to punch with FakeTCP. A responder that predates FakeTCP hole
+  // punching ignores it and punches plain TCP.
+  bool fake_tcp = 2;
+}
 
-message TcpHolePunchResponse { common.SocketAddr listener_mapped_addr = 1; }
+message TcpHolePunchResponse {
+  common.SocketAddr listener_mapped_addr = 1;
+  // Whether the responder agreed to punch with FakeTCP.
+  bool fake_tcp = 2;
+}
 
 service TcpHolePunchRpc {
   rpc ExchangeMappedAddr(TcpHolePunchRequest) returns (TcpHolePunchResponse);

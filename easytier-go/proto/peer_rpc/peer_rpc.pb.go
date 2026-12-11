@@ -2247,8 +2247,11 @@ func (x *SendPunchPacketBothEasySymResponse) GetBaseMappedAddr() *common.SocketA
 type TcpHolePunchRequest struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	ConnectorMappedAddr *common.SocketAddr     `protobuf:"bytes,1,opt,name=connector_mapped_addr,json=connectorMappedAddr,proto3" json:"connector_mapped_addr,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Asks to punch with FakeTCP. A responder that predates FakeTCP hole
+	// punching ignores it and punches plain TCP.
+	FakeTcp       bool `protobuf:"varint,2,opt,name=fake_tcp,json=fakeTcp,proto3" json:"fake_tcp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TcpHolePunchRequest) Reset() {
@@ -2288,11 +2291,20 @@ func (x *TcpHolePunchRequest) GetConnectorMappedAddr() *common.SocketAddr {
 	return nil
 }
 
+func (x *TcpHolePunchRequest) GetFakeTcp() bool {
+	if x != nil {
+		return x.FakeTcp
+	}
+	return false
+}
+
 type TcpHolePunchResponse struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	ListenerMappedAddr *common.SocketAddr     `protobuf:"bytes,1,opt,name=listener_mapped_addr,json=listenerMappedAddr,proto3" json:"listener_mapped_addr,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Whether the responder agreed to punch with FakeTCP.
+	FakeTcp       bool `protobuf:"varint,2,opt,name=fake_tcp,json=fakeTcp,proto3" json:"fake_tcp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TcpHolePunchResponse) Reset() {
@@ -2330,6 +2342,13 @@ func (x *TcpHolePunchResponse) GetListenerMappedAddr() *common.SocketAddr {
 		return x.ListenerMappedAddr
 	}
 	return nil
+}
+
+func (x *TcpHolePunchResponse) GetFakeTcp() bool {
+	if x != nil {
+		return x.FakeTcp
+	}
+	return false
 }
 
 type DirectConnectedPeerInfo struct {
@@ -3588,11 +3607,13 @@ const file_peer_rpc_proto_rawDesc = "" +
 	"waitTimeMs\"{\n" +
 	"\"SendPunchPacketBothEasySymResponse\x12\x17\n" +
 	"\ais_busy\x18\x01 \x01(\bR\x06isBusy\x12<\n" +
-	"\x10base_mapped_addr\x18\x02 \x01(\v2\x12.common.SocketAddrR\x0ebaseMappedAddr\"]\n" +
+	"\x10base_mapped_addr\x18\x02 \x01(\v2\x12.common.SocketAddrR\x0ebaseMappedAddr\"x\n" +
 	"\x13TcpHolePunchRequest\x12F\n" +
-	"\x15connector_mapped_addr\x18\x01 \x01(\v2\x12.common.SocketAddrR\x13connectorMappedAddr\"\\\n" +
+	"\x15connector_mapped_addr\x18\x01 \x01(\v2\x12.common.SocketAddrR\x13connectorMappedAddr\x12\x19\n" +
+	"\bfake_tcp\x18\x02 \x01(\bR\afakeTcp\"w\n" +
 	"\x14TcpHolePunchResponse\x12D\n" +
-	"\x14listener_mapped_addr\x18\x01 \x01(\v2\x12.common.SocketAddrR\x12listenerMappedAddr\"8\n" +
+	"\x14listener_mapped_addr\x18\x01 \x01(\v2\x12.common.SocketAddrR\x12listenerMappedAddr\x12\x19\n" +
+	"\bfake_tcp\x18\x02 \x01(\bR\afakeTcp\"8\n" +
 	"\x17DirectConnectedPeerInfo\x12\x1d\n" +
 	"\n" +
 	"latency_ms\x18\x01 \x01(\x05R\tlatencyMs\"\xcd\x01\n" +
