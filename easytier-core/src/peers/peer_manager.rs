@@ -1505,6 +1505,7 @@ impl PeerManagerCore {
             lazy_p2p: flags.lazy_p2p,
             disable_p2p: flags.disable_p2p,
             need_p2p: flags.need_p2p,
+            enable_faketcp_hole_punching: flags.enable_faketcp_hole_punching,
         }
     }
 
