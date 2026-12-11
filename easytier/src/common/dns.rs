@@ -633,10 +633,11 @@ mod tests {
             .with_netns(Some(easytier_core::socket::NetNamespace::new("instance-a")));
 
         assert_eq!(
-            RuntimeDnsIoContext::from_socket_context(&context),
+            RuntimeDnsIoContext::from_socket_context(&context, true),
             RuntimeDnsIoContext {
                 netns: Some("instance-a".to_owned()),
                 socket_mark: Some(0),
+                need_protect: true,
             }
         );
     }
