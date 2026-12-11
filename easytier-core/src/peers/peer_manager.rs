@@ -1523,7 +1523,7 @@ impl PeerManagerCore {
             disable_p2p: flags.disable_p2p,
             need_p2p: flags.need_p2p,
             p2p_zones: flags.p2p_zones,
-            enable_faketcp_hole_punching: flags.enable_faketcp_hole_punching,
+            disable_faketcp_hole_punching: flags.disable_faketcp_hole_punching,
         }
     }
 

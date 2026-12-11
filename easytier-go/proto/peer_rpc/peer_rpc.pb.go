@@ -2247,11 +2247,9 @@ func (x *SendPunchPacketBothEasySymResponse) GetBaseMappedAddr() *common.SocketA
 type TcpHolePunchRequest struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	ConnectorMappedAddr *common.SocketAddr     `protobuf:"bytes,1,opt,name=connector_mapped_addr,json=connectorMappedAddr,proto3" json:"connector_mapped_addr,omitempty"`
-	// Asks to punch with FakeTCP. A responder that predates FakeTCP hole
-	// punching ignores it and punches plain TCP.
-	FakeTcp       bool `protobuf:"varint,2,opt,name=fake_tcp,json=fakeTcp,proto3" json:"fake_tcp,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FakeTcp             bool                   `protobuf:"varint,2,opt,name=fake_tcp,json=fakeTcp,proto3" json:"fake_tcp,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *TcpHolePunchRequest) Reset() {
@@ -2301,10 +2299,9 @@ func (x *TcpHolePunchRequest) GetFakeTcp() bool {
 type TcpHolePunchResponse struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	ListenerMappedAddr *common.SocketAddr     `protobuf:"bytes,1,opt,name=listener_mapped_addr,json=listenerMappedAddr,proto3" json:"listener_mapped_addr,omitempty"`
-	// Whether the responder agreed to punch with FakeTCP.
-	FakeTcp       bool `protobuf:"varint,2,opt,name=fake_tcp,json=fakeTcp,proto3" json:"fake_tcp,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FakeTcp            bool                   `protobuf:"varint,2,opt,name=fake_tcp,json=fakeTcp,proto3" json:"fake_tcp,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *TcpHolePunchResponse) Reset() {

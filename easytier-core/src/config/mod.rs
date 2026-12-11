@@ -319,7 +319,7 @@ pub struct P2pPolicyFlags {
     pub disable_p2p: bool,
     pub need_p2p: bool,
     pub p2p_zones: String,
-    pub enable_faketcp_hole_punching: bool,
+    pub disable_faketcp_hole_punching: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

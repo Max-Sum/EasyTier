@@ -1,6 +1,3 @@
-//! Two peers behind port-restricted NATs punch a FakeTCP connection to each
-//! other while a third peer relays their RPC.
-
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     process::Command,
@@ -32,9 +29,6 @@ const GW_C: &str = "ftpgc";
 const EXTERNAL_A_IP: Ipv4Addr = Ipv4Addr::new(11, 33, 0, 1);
 const EXTERNAL_C_IP: Ipv4Addr = Ipv4Addr::new(11, 33, 0, 2);
 
-/// Each client sits on its own LAN behind a gateway that masquerades it onto
-/// a shared WAN link and drops unsolicited inbound TCP, so a connection
-/// between the clients exists only if both dial out first.
 const SETUP: &str = r#"
 for ns in ftpa ftpc ftpga ftpgc; do ip netns add $ns; ip -n $ns link set lo up; done
 lan() {
@@ -126,7 +120,6 @@ impl StunSocketMapper<RuntimeUdpSocket> for NatStun {
     }
 }
 
-/// `nat` names the namespace behind a gateway and that gateway's WAN address.
 fn instance(
     name: &str,
     ipv4: &str,
@@ -137,12 +130,10 @@ fn instance(
     config.set_inst_name(name.to_owned());
     config.set_netns(nat.map(|(netns, _)| netns.to_owned()));
     config.set_ipv4(Some(ipv4.parse().unwrap()));
-    // Without listeners the NATed peers have nothing to direct-connect to,
-    // so a connection between them can only come from hole punching.
     config.set_listeners(Vec::new());
     let mut flags = config.get_flags();
     flags.disable_udp_hole_punching = true;
-    flags.enable_faketcp_hole_punching = true;
+    flags.disable_tcp_hole_punching = true;
     config.set_flags(flags);
     let stun: Box<dyn StunSocketMapper<RuntimeUdpSocket>> = match nat {
         Some((_, external_ip)) => Box::new(NatStun { external_ip }),

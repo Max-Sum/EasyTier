@@ -264,15 +264,14 @@ type Flags struct {
 	SocketMark *uint32 `protobuf:"varint,43,opt,name=socket_mark,json=socketMark,proto3,oneof" json:"socket_mark,omitempty"`
 	// Prefer direct credential peers that already relay to a destination over
 	// advertising another direct edge to the same destination.
-	PreferPeerRelay  bool   `protobuf:"varint,44,opt,name=prefer_peer_relay,json=preferPeerRelay,proto3" json:"prefer_peer_relay,omitempty"`
-	EnableUdpFec     bool   `protobuf:"varint,45,opt,name=enable_udp_fec,json=enableUdpFec,proto3" json:"enable_udp_fec,omitempty"`
-	EnableUdpFecKcp  bool   `protobuf:"varint,46,opt,name=enable_udp_fec_kcp,json=enableUdpFecKcp,proto3" json:"enable_udp_fec_kcp,omitempty"`
-	EnableUdpFecQuic bool   `protobuf:"varint,47,opt,name=enable_udp_fec_quic,json=enableUdpFecQuic,proto3" json:"enable_udp_fec_quic,omitempty"`
-	P2PZones         string `protobuf:"bytes,48,opt,name=p2p_zones,json=p2pZones,proto3" json:"p2p_zones,omitempty"`
-	// Punch TCP holes with FakeTCP when the peer enables it too.
-	EnableFaketcpHolePunching bool `protobuf:"varint,50,opt,name=enable_faketcp_hole_punching,json=enableFaketcpHolePunching,proto3" json:"enable_faketcp_hole_punching,omitempty"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	PreferPeerRelay            bool   `protobuf:"varint,44,opt,name=prefer_peer_relay,json=preferPeerRelay,proto3" json:"prefer_peer_relay,omitempty"`
+	EnableUdpFec               bool   `protobuf:"varint,45,opt,name=enable_udp_fec,json=enableUdpFec,proto3" json:"enable_udp_fec,omitempty"`
+	EnableUdpFecKcp            bool   `protobuf:"varint,46,opt,name=enable_udp_fec_kcp,json=enableUdpFecKcp,proto3" json:"enable_udp_fec_kcp,omitempty"`
+	EnableUdpFecQuic           bool   `protobuf:"varint,47,opt,name=enable_udp_fec_quic,json=enableUdpFecQuic,proto3" json:"enable_udp_fec_quic,omitempty"`
+	P2PZones                   string `protobuf:"bytes,48,opt,name=p2p_zones,json=p2pZones,proto3" json:"p2p_zones,omitempty"`
+	DisableFaketcpHolePunching bool   `protobuf:"varint,51,opt,name=disable_faketcp_hole_punching,json=disableFaketcpHolePunching,proto3" json:"disable_faketcp_hole_punching,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *Flags) Reset() {
@@ -636,9 +635,9 @@ func (x *Flags) GetP2PZones() string {
 	return ""
 }
 
-func (x *Flags) GetEnableFaketcpHolePunching() bool {
+func (x *Flags) GetDisableFaketcpHolePunching() bool {
 	if x != nil {
-		return x.EnableFaketcpHolePunching
+		return x.DisableFaketcpHolePunching
 	}
 	return false
 }
@@ -2249,7 +2248,7 @@ var File_common_proto protoreflect.FileDescriptor
 
 const file_common_proto_rawDesc = "" +
 	"\n" +
-	"\fcommon.proto\x12\x06common\x1a\x11annotations.proto\x1a\verror.proto\"\xb1\x16\n" +
+	"\fcommon.proto\x12\x06common\x1a\x11annotations.proto\x1a\verror.proto\"\xd7\x16\n" +
 	"\x05Flags\x126\n" +
 	"\x10default_protocol\x18\x01 \x01(\tB\v\x8a\xb5\x18\a\n" +
 	"\x03tcp\x18\x01R\x0fdefaultProtocol\x12#\n" +
@@ -2359,10 +2358,10 @@ const file_common_proto_rawDesc = "" +
 	"\x13enable_udp_fec_quic\x18/ \x01(\bB\v\x8a\xb5\x18\a\n" +
 	"\x05falseR\x10enableUdpFecQuic\x12)\n" +
 	"\tp2p_zones\x180 \x01(\tB\f\x8a\xb5\x18\b\n" +
-	"\x04main\x18\x01R\bp2pZones\x12L\n" +
-	"\x1cenable_faketcp_hole_punching\x182 \x01(\bB\v\x8a\xb5\x18\a\n" +
-	"\x05falseR\x19enableFaketcpHolePunchingB\x0e\n" +
-	"\f_socket_markJ\x04\b1\x102\"\x95\x01\n" +
+	"\x04main\x18\x01R\bp2pZones\x12N\n" +
+	"\x1ddisable_faketcp_hole_punching\x183 \x01(\bB\v\x8a\xb5\x18\a\n" +
+	"\x05falseR\x1adisableFaketcpHolePunchingB\x0e\n" +
+	"\f_socket_markJ\x04\b1\x102J\x04\b2\x103R\x1cenable_faketcp_hole_punching\"\x95\x01\n" +
 	"\rRpcDescriptor\x12\x1f\n" +
 	"\vdomain_name\x18\x01 \x01(\tR\n" +
 	"domainName\x12\x1d\n" +

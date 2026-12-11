@@ -95,9 +95,10 @@ message Flags {
   string p2p_zones = 48 [(easytier.flag) = { default: "main", form: true }];
   // Custom CI Android builds used field 49 for dns_forward_servers.
   reserved 49;
+  reserved 50;
+  reserved "enable_faketcp_hole_punching";
 
-  // Punch TCP holes with FakeTCP when the peer enables it too.
-  bool enable_faketcp_hole_punching = 50 [(easytier.flag) = { default: "false" }];
+  bool disable_faketcp_hole_punching = 51 [(easytier.flag) = { default: "false" }];
 }
 
 

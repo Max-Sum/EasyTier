@@ -118,6 +118,7 @@ message NetworkConfig {
   optional bool enable_udp_fec_quic = 80;
   optional string p2p_zones = 81;
   optional string default_protocol = 82;
+  optional bool disable_faketcp_hole_punching = 83;
 }
 
 message ManagedCredentialConfig {
